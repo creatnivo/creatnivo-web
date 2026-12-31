@@ -1,0 +1,50 @@
+# Production deploy: every push to master (normally a merged pull request from dev)
+# runs the checks, then uploads the built site to the cPanel host over FTPS.
+# Setup steps are in docs/deployment.md.
+name: Deploy to production
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: # allows a manual re-deploy from the Actions tab
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer push waits rather than cancelling a half-finished upload.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  deploy:
+    name: Upload to cPanel
+    needs: checks
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - name: Download built site
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist/
+
+      - name: Upload over FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./dist/
+          # Folder on the host, relative to the FTP account's home. Defaults to public_html/.
+          server-dir: ${{ vars.FTP_SERVER_DIR || 'public_html/' }}
+          # Only changed files are uploaded; files removed from the build are removed from the host.
+          # Anything else on the host (mail, other folders) is left alone.
+          dangerous-clean-slate: false

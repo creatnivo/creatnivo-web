@@ -1,0 +1,20 @@
+# CI: every push to dev, and every pull request into master, must pass the checks.
+# Nothing is deployed from here.
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml

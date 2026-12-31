@@ -1,0 +1,56 @@
+# Shared checks: install, typecheck, lint, build and PHP syntax.
+# Used by ci.yml (dev branch and pull requests) and deploy.yml (master).
+# The built site is uploaded as the "site" artifact for the deploy job.
+name: Checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Typecheck, lint, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+        env:
+          # Optional Cloudflare Turnstile site key (repository variable); empty disables the CAPTCHA.
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+
+      - name: PHP syntax check
+        run: find public/api -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Upload built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist/
+          # .htaccess files carry the security headers and must ship with the site.
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
