@@ -33,9 +33,9 @@ In the repository, open **Settings → Secrets and variables → Actions**.
 
 | Name | Value |
 |---|---|
-| `FTP_SERVER` | FTP server name, e.g. `ftp.yourdomain` |
-| `FTP_USERNAME` | The FTP account's username, e.g. `deploy@yourdomain` |
-| `FTP_PASSWORD` | The FTP account's password |
+| `CPANEL_FTP_SERVER` | FTP server name, e.g. `ftp.yourdomain` |
+| `CPANEL_FTP_USERNAME` | The FTP account's username, e.g. `deploy@yourdomain` |
+| `CPANEL_FTP_PASSWORD` | The FTP account's password |
 
 **Variables** (optional):
 
